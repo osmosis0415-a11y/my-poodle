@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Polaroid wall</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="icon-192.png"><link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Caveat:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;min-width:0}body{margin:0;background:#8fd0f5;color:#10263d;font:16px/1.5 Figtree,system-ui,sans-serif;padding:24px max(4vw,16px) 60px}h1{font:800 clamp(34px,6vw,50px)/1.05 "Baloo 2",sans-serif;margin:0}header{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;max-width:1300px;margin:auto}
+button,input,select{font:600 16px Figtree,system-ui,sans-serif;min-height:46px;border-radius:14px;border:2px solid #10263d;padding:8px 16px;background:#fff;color:#10263d}button{cursor:pointer}.p{background:#10263d;color:#fff}:focus-visible{outline:3px solid #cf2a24;outline-offset:2px}[hidden]{display:none!important}
+#in{max-width:400px;background:#fff;border-radius:20px;padding:24px;margin:8vh auto;display:grid;gap:14px}#in label{font-weight:600;display:grid;gap:4px}#bar{display:flex;flex-wrap:wrap;gap:10px;max-width:1300px;margin:18px auto 34px}#q{flex:1 1 200px}#wall{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:32px 22px;max-width:1300px;margin:auto}
+figure{margin:0;background:#fffdf8;padding:11px 11px 8px;border-radius:3px;box-shadow:0 1px 2px #0004,0 10px 22px #10263d38;transform:rotate(var(--a));position:relative;align-self:start}figure::before{content:"";position:absolute;top:-11px;left:50%;width:78px;height:22px;margin-left:-39px;background:#ffd548cc}figure img{width:100%;min-height:120px;max-height:460px;object-fit:cover;display:block;background:#26323d;cursor:zoom-in}h2{font:700 26px/1.05 Caveat,cursive;margin:10px 0 2px;overflow-wrap:anywhere}figure p{margin:2px 0;font-size:14px;overflow-wrap:anywhere}figure .n{font:600 20px/1.1 Caveat,cursive}figure button{border:0;background:none;padding:4px 0;min-height:44px;text-decoration:underline;font-size:14px}#msg{max-width:1300px;margin:12px auto;font-weight:600}#more{display:block;margin:34px auto}dialog{border:0;background:#fffdf8;padding:14px;border-radius:4px;max-width:min(94vw,900px)}dialog img{max-width:100%;max-height:76vh;display:block;margin-bottom:12px}dialog::backdrop{background:#10263dcc}
+</style></head><body>
+<header><div><h1>Polaroid wall</h1><p id="ct" style="margin:0"></p></div><button id="out" hidden>Sign out</button></header><p id="msg" role="status"></p>
+<form id="in" hidden><label>Email<input id="e" type="email" autocomplete="username" required></label><label>Password<input id="pw" type="password" autocomplete="current-password" required></label><button class="p">Sign in</button></form>
+<div id="bar" hidden><input id="q" type="search" placeholder="Search puppy, caption or note" aria-label="Search"><select id="s" aria-label="Order"><option value="new">Newest shared</option><option value="old">Oldest shared</option></select><button id="re">Refresh</button></div>
+<main id="wall"></main><button id="more" hidden>Load more</button><dialog id="big"><img id="bi" alt=""><button id="bc">Close</button></dialog>
+<script src="config.js"></script><script src="supabase.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),C=window.POODLE_CONFIG||{},N=40,msg=t=>$('msg').textContent=t;let sb=null,from=0,run=0;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x)e.textContent=x;return e};
+const day=d=>new Date(d.length===10?d+'T00:00':d).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const signedOut=t=>{run++;$('in').hidden=false;$('bar').hidden=$('out').hidden=$('more').hidden=true;$('wall').replaceChildren();$('ct').textContent='';msg(t||'')};
+async function load(reset){const me=++run;if(reset){from=0;$('wall').replaceChildren()}msg('Loading...');
+let q=sb.from('memories').select('*',{count:'exact'}).order('created_at',{ascending:$('s').value==='old'}).order('id').range(from,from+N-1);const w=$('q').value.replace(/[%_,()."\\*:]/g,' ').trim();if(w)q=q.or(['puppy','title','note'].map(k=>k+'.ilike.%'+w+'%').join(','));
+const {data,error,count}=await q;if(me!==run)return;if(error)return msg('Could not load the photos: '+error.message);
+let urls={};if(data.length){const r=await sb.storage.from('memories').createSignedUrls(data.map(d=>d.path),3600);if(me!==run)return;(r.data||[]).forEach(x=>urls[x.path]=x.signedUrl)}
+from+=data.length;$('ct').textContent=count+(count===1?' shared photo':' shared photos');msg(count?'':w?'Nothing matches that search.':'No one has shared a photo yet.');$('more').hidden=from>=count;
+for(const d of data){const f=el('figure');f.style.setProperty('--a',((d.id.charCodeAt(d.id.length-1)%7)-3)*.8+'deg');const i=el('img');i.loading='lazy';i.alt=d.title;if(urls[d.path])i.src=urls[d.path];i.onclick=()=>{$('bi').src=i.src;$('bi').alt=d.title;$('big').showModal()};
+const x=el('button','','Delete');x.onclick=async()=>{if(x.dataset.s!=='1'){x.dataset.s='1';x.textContent='Tap again to delete for good';setTimeout(()=>{x.dataset.s='';x.textContent='Delete'},4000);return}x.disabled=true;const a=await sb.storage.from('memories').remove([d.path]),b=a.error?a:await sb.from('memories').delete().eq('owner',d.owner).eq('id',d.id);if(b.error){x.disabled=false;return msg('Not deleted: '+b.error.message)}f.remove();from--;$('ct').textContent='Photo deleted'};
+f.append(i,el('h2','',d.title));if(d.note)f.append(el('p','n',d.note));f.append(el('p','',(d.puppy||'Unnamed puppy')+(d.taken_on?', '+day(d.taken_on):'')),el('p','','Shared '+day(d.created_at)),x);$('wall').append(f)}}
+async function enter(){const {data:{session}}=await sb.auth.getSession();if(!session||session.user.is_anonymous)return signedOut();const {data,error}=await sb.rpc('is_admin');if(error)return signedOut('Could not check your access: '+error.message);if(!data){await sb.auth.signOut();return signedOut('That account is not an admin.')}$('in').hidden=true;$('bar').hidden=$('out').hidden=false;load(true)}
+$('in').onsubmit=async e=>{e.preventDefault();msg('Signing in...');const {error}=await sb.auth.signInWithPassword({email:$('e').value.trim(),password:$('pw').value});$('pw').value='';if(error)return msg(error.message);enter()};
+$('out').onclick=async()=>{await sb.auth.signOut();signedOut('Signed out.')};$('re').onclick=()=>load(true);$('s').onchange=()=>load(true);let t;$('q').oninput=()=>{clearTimeout(t);t=setTimeout(()=>load(true),350)};$('more').onclick=()=>load(false);$('bc').onclick=()=>$('big').close();
+if(!C.supabaseUrl||!C.supabaseAnonKey)msg('Photo sharing is not set up yet. Fill in config.js first. The steps are in README.md.');
+// separate session from the pet app, so signing in here never touches your own puppy's account
+else{sb=supabase.createClient(C.supabaseUrl,C.supabaseAnonKey,{auth:{storageKey:'poodle-admin'}});enter()}
+}
+</script></body></html>
