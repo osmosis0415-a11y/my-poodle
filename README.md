@@ -7,18 +7,20 @@ Upload every file here to a GitHub repo. Then go to Settings > Pages > Deploy fr
 Open the link on a phone and choose Install app (Android) or Share > Add to Home Screen (iPhone, in Safari).
 This alone gives you the full app. Photos stay on each person's phone.
 
-## 2. Turn on the admin photo wall (about 10 minutes, once)
-1. Create a project at supabase.com.
-2. SQL Editor: paste all of `supabase-setup.sql` and run it.
-3. Authentication > Sign In / Providers: turn on **Anonymous sign-ins**. Turning on CAPTCHA would need extra code here.
-4. Authentication > Users > Add user: create your own admin email and a strong password.
-5. SQL Editor: run the last line of `supabase-setup.sql` with your email in it.
-6. Project Settings > API: copy the URL and the anon (publishable) key into `config.js`. Add your name as `makerName`. Never use the service_role or secret key.
-7. Upload the changed `config.js`. Your wall is at `your-link/admin.html`.
+## 2. Send shared photos to your Google Drive (about 5 minutes, once)
+1. Open script.google.com > New project. Replace everything in `Code.gs` with `google-drive/Code.gs` from this repo. Save.
+2. Project Settings > Script Properties > Add: `ADMIN_PASSWORD` and a password of 12 characters or more. Do not write it in this repo.
+3. Deploy > New deployment > Web app. Execute as: **Me**. Who has access: **Anyone**. Deploy, then approve access.
+4. Open the web app link (it ends in `/exec`). It should say the photo box is working. This also creates the folder "My Poodle photos" in your Drive.
+5. Put the link in `config.js` as `scriptUrl`, and your name as `makerName`.
 
-## What users agree to
-After the first photo, the app asks whether to share polaroids with you. Only a yes sends anything: photo, caption, note, date and puppy name.
-Turning sharing off deletes the shared copies. Keep this screen: phone permission for the camera is not permission for someone else to see the photos.
+Photos arrive in that folder by themselves. See them at `your-link/admin.html`, which checks for new ones every 30 seconds.
+If you change the script later: Deploy > Manage deployments > Edit > New version. That keeps the same link.
+
+## Where photos go
+Once a Drive is connected, every polaroid is saved to that Google Drive automatically, with its caption, note, date and the puppy's name. There is no switch to turn this off. The Album shows a plain line saying photos are saved to the Drive, so the behaviour is never hidden.
+
+Neither the app nor the admin page can delete from your Drive. To delete a photo, delete it in Google Drive itself.
 
 ## Updating
 After changing files, raise the number in the first line of `sw.js`, or installed phones keep the old version.
